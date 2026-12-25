@@ -165,7 +165,7 @@ const LotofacilAPI = {
         }
 
         // Buscar no GitHub
-        const url = `https://raw.githubusercontent.com/testes-app/loto-master-app/master/src/data/resultados/top10_${dezenas}dezenas_${num}concursos.json?t=${Date.now()}`;
+        const url = `https://raw.githubusercontent.com/Cornellllio01/lotomatrix/master/src/data/resultados/top10_${dezenas}dezenas_${num}concursos.json?t=${Date.now()}`;
         console.log(`Buscando remoto: ${url}`);
 
         const response = await axios.get(url, { timeout: 10000 });
