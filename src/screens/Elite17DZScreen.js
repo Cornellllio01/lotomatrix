@@ -2,7 +2,7 @@ import { useFocusEffect } from '@react-navigation/native';
 // Elite17DZScreen.js — versão dinâmica completa
 // src/screens/Elite17DZScreen.js
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import {
     View, Text, ScrollView, TouchableOpacity,
     StyleSheet, Dimensions, StatusBar, ActivityIndicator, Alert,
