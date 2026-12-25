@@ -1,3 +1,4 @@
+import { useFocusEffect } from '@react-navigation/native';
 import React, { useState, useEffect } from 'react';
 import {
     View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert,
@@ -27,9 +28,7 @@ export default function RankingsScreen() {
     const [baseConcursos, setBaseConcursos] = useState(3624);
     const [carregando, setCarregando] = useState(false);
 
-    useEffect(() => {
-        carregarDadosRemotos();
-    }, []);
+    useFocusEffect(React.useCallback(() => { carregarDadosRemotos(); }, []));
 
     const carregarDadosRemotos = async (forcarAtualizacao = false) => {
         setCarregando(true);

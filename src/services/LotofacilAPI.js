@@ -1,6 +1,63 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+const JOGOS_BASE = {
+  17: require('../data/resultados/top10_17dezenas_3863concursos.json'),
+  18: require('../data/resultados/top10_18dezenas_3863concursos.json'),
+  19: require('../data/resultados/top10_19dezenas_3863concursos.json'),
+  20: require('../data/resultados/top10_20dezenas_3863concursos.json'),
+};
+const URL_HISTORICO = 'https://raw.githubusercontent.com/Cornellllio01/lotomatrix/master/data/lotofacil_cache.json';
+const CHAVE = 'hist_lotofacil_v1';
+const mascara = (d) => d.reduce((m, n) => m | (1 << (Number(n) - 1)), 0);
+const bits = (m) => { let t = 0; while (m) { m &= m - 1; t++; } return t; };
+
+async function baixarConcurso(num) {
+  for (const base of ['https://servicebus2.caixa.gov.br/portaldeloterias/api/lotofacil/', 'https://loteriascaixa-api.herokuapp.com/api/lotofacil/']) {
+    try {
+      const { data } = await axios.get(base + num, { timeout: 10000 });
+      const d = data && (data.listaDezenas || data.dezenas);
+      if (d && d.length === 15) return mascara(d);
+    } catch (e) {}
+  }
+  throw new Error('concurso nao baixado: ' + num);
+}
+
+let fila = Promise.resolve();
+function carregarHistorico(ate) {
+  const tarefa = fila.then(async () => {
+    const salvo = await AsyncStorage.getItem(CHAVE);
+    let h = salvo ? JSON.parse(salvo) : null;
+    if (!h) {
+      const { data } = await axios.get(URL_HISTORICO, { timeout: 30000 });
+      if (!data.every((c, i) => c.concurso === i + 1)) throw new Error('historico com falhas');
+      h = data.map((c) => mascara(c.dezenas));
+    }
+    for (let n = h.length + 1; n <= ate; n++) h.push(await baixarConcurso(n));
+    await AsyncStorage.setItem(CHAVE, JSON.stringify(h));
+    return h;
+  });
+  fila = tarefa.catch(() => {});
+  return tarefa;
+}
+
+function calcularRanking(jogos, h, ate) {
+  return jogos.map(({ dezenas }) => {
+    const m = mascara(dezenas);
+    const counts = { 11: 0, 12: 0, 13: 0, 14: 0, 15: 0 };
+    const atrasos = { 11: 9999, 12: 9999, 13: 9999, 14: 9999, 15: 9999 };
+    for (let i = ate - 1, atras = 0; i >= 0; i--, atras++) {
+      const a = bits(m & h[i]);
+      if (a >= 11) {
+        counts[a]++;
+        if (atrasos[a] === 9999) atrasos[a] = atras;
+      }
+    }
+    const score = counts[15] * 1000 + counts[14] * 200 + counts[13] * 30 + counts[12] * 5 + counts[11];
+    return { score, counts, dezenas, atraso: atrasos[11], atrasos };
+  }).sort((a, b) => b.score - a.score);
+}
+
 const LotofacilAPI = {
   async buscarUltimosResultados(quantidade = 100) {
     try {
@@ -151,44 +208,20 @@ const LotofacilAPI = {
   },
 
   async fetchRemoteRankings(contest, dezenas) {
-    // Tenta o concurso atual, se falhar tenta o anterior
-    const concursosParaTentar = [contest, contest - 1, contest - 2];
-
-    for (const num of concursosParaTentar) {
-      const cacheKey = `ranking_v3_${dezenas}_${num}`;
-      try {
-        // Verificar cache
-        const cached = await AsyncStorage.getItem(cacheKey);
-        if (cached) {
-          console.log(`Cache válido para ${dezenas}dez / concurso ${num}`);
-          return JSON.parse(cached);
-        }
-
-        // Buscar no GitHub
-        const url = `https://raw.githubusercontent.com/Cornellllio01/lotomatrix/master/src/data/resultados/top10_${dezenas}dezenas_${num}concursos.json?t=${Date.now()}`;
-        console.log(`Buscando remoto: ${url}`);
-
-        const response = await axios.get(url, { timeout: 10000 });
-
-        if (response.data && Array.isArray(response.data)) {
-          const formatados = response.data.map(item => ({
-            score: item.score,
-            counts: item.counts,
-            dezenas: item.dezenas,
-            atraso: item.atraso || 0,
-            atrasos: item.atrasos || {}
-          }));
-          await AsyncStorage.setItem(cacheKey, JSON.stringify(formatados));
-          console.log(`Ranking encontrado no concurso ${num}`);
-          return formatados;
-        }
-      } catch (error) {
-        console.log(`Concurso ${num} não encontrado, tentando anterior...`);
-      }
+    if (!JOGOS_BASE[dezenas]) return null;
+    const chave = `ranking_v4_${dezenas}_${contest}`;
+    try {
+      const salvo = await AsyncStorage.getItem(chave);
+      if (salvo) return JSON.parse(salvo);
+      const h = await carregarHistorico(contest);
+      const ranking = calcularRanking(JOGOS_BASE[dezenas], h, contest);
+      await AsyncStorage.setItem(chave, JSON.stringify(ranking));
+      console.log(`Ranking calculado: ${dezenas}dez / concurso ${contest}`);
+      return ranking;
+    } catch (error) {
+      console.log('Ranking indisponivel:', error.message);
+      return null;
     }
-
-    console.log(`Nenhum ranking encontrado para ${dezenas}dez`);
-    return null;
   },
 
   // Limpa todo o cache de rankings (útil para forçar atualização manual)

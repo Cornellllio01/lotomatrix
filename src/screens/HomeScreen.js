@@ -97,7 +97,7 @@ export default function HomeScreen({ navigation }) {
                 />
                 <Text style={styles.headerTitle}>LotoMatrix</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <Text style={styles.headerSub}>Análise inteligente (v1.5.1-OTA)</Text>
+                    <Text style={styles.headerSub}>Análise inteligente (v1.6.0-OTA)</Text>
                     <TouchableOpacity onPress={limparCache} style={{ backgroundColor: 'rgba(255,255,255,0.2)', padding: 4, borderRadius: 4 }}>
                         <Ionicons name="trash-outline" size={16} color="#fff" />
                     </TouchableOpacity>

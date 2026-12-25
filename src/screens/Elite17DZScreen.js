@@ -1,3 +1,4 @@
+import { useFocusEffect } from '@react-navigation/native';
 // Elite17DZScreen.js — versão dinâmica completa
 // src/screens/Elite17DZScreen.js
 
@@ -166,9 +167,7 @@ export default function Elite17DZScreen() {
     const [loading, setLoading] = useState(true);
     const [erro, setErro] = useState(null);
 
-    useEffect(() => {
-        atualizarDados();
-    }, []);
+    useFocusEffect(React.useCallback(() => { atualizarDados(); }, []));
 
     async function forcarAtualizacao() {
         await LotofacilAPI.clearRankingsCache();
