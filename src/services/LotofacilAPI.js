@@ -54,7 +54,7 @@ function calcularRanking(jogos, h, ate) {
       }
     }
     const score = counts[15] * 1000 + counts[14] * 200 + counts[13] * 30 + counts[12] * 5 + counts[11];
-    return { score, counts, dezenas, atraso: atrasos[11], atrasos };
+    return { score, counts, dezenas, atraso: Math.min(...Object.values(atrasos)), atrasos };
   }).sort((a, b) => b.score - a.score);
 }
 
@@ -209,7 +209,7 @@ const LotofacilAPI = {
 
   async fetchRemoteRankings(contest, dezenas) {
     if (!JOGOS_BASE[dezenas]) return null;
-    const chave = `ranking_v4_${dezenas}_${contest}`;
+    const chave = `ranking_v5_${dezenas}_${contest}`;
     try {
       const salvo = await AsyncStorage.getItem(chave);
       if (salvo) return JSON.parse(salvo);

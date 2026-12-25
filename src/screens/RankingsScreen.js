@@ -230,7 +230,7 @@ export default function RankingsScreen() {
                                                     ? `⏱ Atraso: 0 — ⭐ ${acertos} acertos | Concurso #${concursoSaiu}`
                                                     : `⏱ Atraso: 0 | Concurso #${concursoSaiu}`;
                                             }
-                                            return `⏱ Atraso: ${atraso} ${atraso === 1 ? 'sorteio' : 'sorteios'} | Saiu no #${concursoSaiu}`;
+                                            return `⏱ Atraso: ${atraso} ${atraso === 1 ? 'sorteio' : 'sorteios'} | Saiu no #${concursoSaiu} com ${Object.keys(item.atrasos || {}).find(k => item.atrasos[k] === atraso)} pts`;
                                         })()}
                                     </Text>
                                 </View>
